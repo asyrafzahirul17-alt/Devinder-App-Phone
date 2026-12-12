@@ -1,9 +1,5 @@
 name: Build APK
 
-# Manual trigger: Actions -> "Build APK" -> Run workflow.
-# Works with either layout:
-#   A) the project files are at the repository root, or
-#   B) a SentinelDefender*.zip (e.g. SentinelDefender_3.0.0.zip) is at the repository root.
 on:
   workflow_dispatch:
 
@@ -11,6 +7,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+
     steps:
       - uses: actions/checkout@v4
 
@@ -21,19 +18,17 @@ jobs:
           set -euo pipefail
           ZIP="$(ls -1 SentinelDefender*.zip 2>/dev/null | sort -V | tail -n1 || true)"
           if [ -n "$ZIP" ]; then
-            echo "Using zip: $ZIP"
             rm -rf SentinelDefender
             unzip -q "$ZIP"
             DIR="SentinelDefender"
           elif [ -f settings.gradle.kts ]; then
-            echo "Using project at repository root"
             DIR="."
           else
-            echo "::error::No SentinelDefender*.zip and no settings.gradle.kts found in the repository root."
+            echo "::error::Project not found"
             exit 1
           fi
           if [ ! -f "$DIR/settings.gradle.kts" ]; then
-            echo "::error::settings.gradle.kts not found in '$DIR'. Is the zip structured as SentinelDefender/...?"
+            echo "::error::settings.gradle.kts not found"
             exit 1
           fi
           echo "dir=$DIR" >> "$GITHUB_OUTPUT"
@@ -44,7 +39,6 @@ jobs:
           java-version: "17"
 
       - name: Accept Android SDK licenses
-        shell: bash
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
       - uses: gradle/actions/setup-gradle@v4
